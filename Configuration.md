@@ -53,9 +53,3 @@ Order in which a region's protections are disabled when upkeep can't be paid (fi
 | Key | Default order |
 |---|---|
 | `protectionDismantleOrder` | `entity_interact_mode`, `block_edit_mode`, `block_interact_mode`, `allow_mob_griefing`, `allow_explosions`, `allow_pvp` |
-
-## `debug`
-
-| Key | Default | Description |
-|---|---|---|
-| `debugTestTeamCommands` | `false` | Enables `/lc_ftb_hook seed_test_teams`, `clear_test_teams`, `count_test_teams`. Keep off in production |
