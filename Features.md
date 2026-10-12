@@ -1,110 +1,176 @@
 # Features
 
+## Claim mod and currency mod
+
+Everything below works the same with **FTB Chunks** or **Open Parties and Claims** as the claim mod, and **Lightman's Currency** or **Create: Numismatics** as the currency mod. Where a backend behaves differently, it's noted. See [Installation](Installation#choosing-the-backends) for how the backends are chosen.
+
+**Money units.** Prices are counted in the smallest coin of the currency mod, called "copper" here: a Lightman's copper coin (iron = 10, gold = 100, emerald = 1,000, diamond = 10,000, netherite = 100,000) or a Numismatics spur (bevel = 8, sprocket = 16, cog = 64, crown = 512, sun = 4,096). The same price therefore buys more in Lightman's coins than in Numismatics coins. With Numismatics, amounts are paid out in the fewest coins and the price entry screens carry over into the next coin automatically. Numismatics coins are shown as icons wherever money is displayed.
+
+## Team accounts
+
+A solo player pays from their own account. Every **party** gets its own team account in the currency mod:
+
+- **Lightman's Currency:** a Lightman's team mirrors the party. The party owner is its owner, officers are its admins, members are its members. It stays in sync when ranks change.
+- **Numismatics:** a team account whose trusted players are the party's officers and owner. Use `/lc_ftb_hook team_bank` to deposit, withdraw, check the balance or bind a bank card to it ([Commands](Commands)).
+
+Only a party's officers and owner may claim, unclaim, or otherwise spend the party's money.
+
+**Party changes:**
+
+- **Disbanding** a party: its remaining balance goes to the owner's personal account.
+- **OPAC specifics:**
+  - When a party is founded or a player joins one, that player's own claims are released and refunded to their personal account.
+  - Claims of a member who leaves stay with the party.
+  - Disbanding releases all of the party's claims and refunds them to the owner.
+
 ## Paid chunk claiming
 
-Claiming a chunk draws funds from the player's or team's Lightman's Currency bank account. The price is server-configurable and can scale up as a team claims more:
+Claiming charges the account of the team the chunk is claimed for. The price can scale up as a team claims more:
 
-- **`CONSTANT`** — every claim costs the same flat `claimPrice`.
-- **`LINEAR`** — price grows by a fixed amount every `claimIncrementSize` claims.
-- **`EXPONENTIAL`** (default) — price grows by a fixed percentage (`claimPriceGrowthPercent`) every `claimIncrementSize` claims, compounding.
+- **`CONSTANT`**: every claim costs the same `claimPrice`.
+- **`LINEAR`**: the price grows by a fixed amount every `claimIncrementSize` claims.
+- **`EXPONENTIAL`** (default): the price grows by a fixed percentage (`claimPriceGrowthPercent`) every `claimIncrementSize` claims, compounding.
 
-An unaffordable claim is blocked outright before it happens — nothing is ever charged for a claim that then fails. Unclaiming refunds a configurable percentage (`unclaimRefundRatio`). The first *N* chunks per team (`freeChunks`) are free to claim and exempt from protection upkeep entirely.
+An unaffordable claim is refused before it happens; nothing is ever charged for a claim that then fails. Area claims (FTB's multi-select, OPAC's area claims, Xaero's map selection) are checked as a whole and reported in one message. Unclaiming refunds a share of the price (`unclaimRefundRatio`). The first *N* chunks of each team (`freeChunks`) are free to claim and exempt from protection upkeep.
+
+**Admins claiming for another team** (e.g. FTB's `/ftbchunks admin claim_as`): that team pays and gets the refunds, not the admin's own team. Claims made without a player (server console, command blocks) are never charged.
+
+## Server teams (FTB Chunks)
+
+FTB Teams supports **server teams**: admin-run teams without players, for example for the spawn, a market hall or an arena. Create them with `/ftbteams server create <name>`; you can have as many as you like. For server teams:
+
+- Claiming, unclaiming and force-loading cost nothing and pay no refunds.
+- There is no upkeep and they can't be part of wars.
+- Their protection comes from **FTB's own team settings**, not from Regions. Set them with `/ftbteams server settings_for <team> <setting> <value>`, separately for each server team.
+
+Claim for a server team with `/ftbchunks admin claim_as <team>` or `/ftbchunks admin open_claim_gui_as <team>`.
 
 ## Regions
 
-Every team's claimed territory is subdivided into **Regions** — named, independently-configured areas. Every team always has one auto-created, non-deletable, non-renameable **Default** region that implicitly owns any chunk not explicitly assigned elsewhere.
+Every team's territory is subdivided into **Regions**: named, independently configured areas. Every team always has exactly one **Default** region that can't be renamed or deleted and holds every chunk not assigned elsewhere.
 
-- **Create, rename, delete, and reorder** regions from the Region List screen (button next to the War button on the FTB Teams team screen). Reordering is drag-and-drop.
-- Each region has its own **protection settings** (see below) and its own **upkeep price** — a chunk's bill depends entirely on which region it belongs to.
-- **Dismantle order** (which protections get dropped first when upkeep can't be paid) is computed **per region**, top-to-bottom in the region list's own order — the top region in the list is dismantled first.
-- Assign chunks to a region from the FTB Chunks map or Xaero's World Map right-click menu ("Assign to Region ▸", or "New Region from Selection..." to create and assign in one step). Reassigning a chunk to a different region is queued to the next upkeep period, same as any other billing-affecting change.
-- FTB Chunks' own map and Xaero's World Map both draw a border between two regions of the *same* team, not just between different teams — so you can see region boundaries at a glance.
+- **Create, rename, delete and reorder** regions in the region list (N menu, or the Regions button on the FTB Teams team screen). Reorder by dragging the handle on the left.
+- Each region has its own **protection settings** and therefore its own **upkeep price**.
+- **Dismantle order** (which protections are switched off first when upkeep can't be paid) is applied region by region, from the top of the list down. Put your least important region at the top.
+- **Assign chunks** from the N menu ("This chunk"), the FTB Chunks map (Shift+right-click), or Xaero's World Map right-click menu ("Assign to Region", or "New Region from Selection…" to create and assign in one step). Reassigning a chunk is queued to the next upkeep period, like any other change that affects the bill.
+- FTB Chunks' map and Xaero's World Map draw a border between two regions of the same team, so region boundaries are visible at a glance.
 
 ## Region protection settings
 
-Each region independently controls six protections, each adding its own per-chunk price to upkeep (`protectionPrices` in [Configuration](Configuration)):
+Each region offers **every protection of the active claim mod**, each with its own per-chunk upkeep price from `config/lc_ftb_hook-protection-prices.toml` ([Configuration](Configuration#protection-prices)). Hover a protection in the region settings to see what it does and what it costs.
 
-| Protection | Type |
+**FTB Chunks (9 protections):**
+
+| Protection | Kind |
 |---|---|
-| Allow Mob Griefing | On/off |
-| Allow Explosion Damage | On/off |
-| Allow PvP Combat | On/off |
-| Block Interact Mode | Access tier |
-| Block Edit Mode | Access tier |
-| Entity Interact Mode | Access tier |
+| Entity interact mode (villagers, animals, …) | Access level |
+| Non-living entity attack mode (item frames, armor stands, …) | Access level |
+| Block edit mode (place/break) | Access level |
+| Block interact mode (doors, chests, levers, …) | Access level |
+| Allow mob griefing | On/off |
+| Allow explosions | On/off |
+| Allow PvP | On/off |
+| Allow fake players (machines like deployers) | On/off |
+| Allow fake players by player id | On/off |
 
-The three "mode" protections use four access tiers, all priced identically and freely interchangeable without counting as a price change:
+**Open Parties and Claims (49 protections):** OPAC's full set, applied through OPAC's own sub-configs. They cover:
 
-- **Public** — everyone (the free, default minimum).
-- **Allies** — this team plus allied teams.
-- **Team** — this team only, any rank.
-- **Private** — if the chunk is privately owned (see [Chunk Marketplace](Features#chunk-marketplace)), the individual owner plus their own whitelist; otherwise this team's officers/owner only.
+- **Players:** breaking, placing and using blocks; using items; interacting with or hurting entities; PvP.
+- **Mobs and other sources:** mob griefing, explosions, fire spread, and blocks or entities affected by fake players, machines, enchantments and projectiles.
+- **Triggers:** pressure plates, tripwires and buttons.
+- **Items and loot:** item pickup and tossing, mob loot, player death loot, XP pickup.
+- **Movement:** nether portals and chorus fruit teleport.
+- **Barriers:** fluid, dispenser and piston barriers.
+- **Spawning:** raids, natural spawning, spawners and crop trampling.
 
-A change that would make upkeep unaffordable is queued ("pending") instead of applying immediately, and takes effect automatically at the next successful upkeep settlement. Switching between Allies/Team/Private (which all cost the same) always applies immediately regardless of affordability, since it isn't a price change.
+Players can't change these in OPAC's own menus; the mod keeps them in sync with the regions.
+
+**Access levels.** Protections that control *who* may do something have four levels:
+
+- **Public**: everyone (the free default).
+- **Allies**: the team plus allied teams.
+- **Team**: the team only, any rank.
+- **Private**: on a privately owned chunk, its owner plus their whitelist; otherwise the team's officers and owner only.
+
+Allies, Team and Private cost the same, so switching between them always applies right away. Any other change that would make the next upkeep unaffordable is queued ("pending") and applies at the next settlement the team can pay.
 
 ## Protection upkeep
 
-Protection isn't free — it's billed periodically (`upkeepPeriodMinutes`, default hourly):
+Protection is billed every `upkeepPeriodMinutes`:
 
 ```
-cost = sum over every region of (that region's own protection prices x that region's billable chunk count)
+cost = sum over every region of (that region's active protection prices x its billable chunk count)
 ```
 
-**If the account can't pay:** protections are stripped one by one, per region, in that region's configured dismantle order (`protectionDismantleOrder`, applied per region in the region list's own order — see [Regions](Features#regions)). Once the balance is restored at a later settlement, they're restored automatically in reverse order.
+**If the account can't pay**, protections are switched off one at a time, region by region from the top of the region list, each region in the configured `dismantleOrder`. Once the team can pay again, they come back in reverse order.
 
-A freshly claimed (or freshly privately-bought) chunk has **no protection at all** until the team's next successful upkeep settlement, regardless of its region's configured settings — this prevents claiming land, immediately relying on protection you haven't actually paid for yet, and unclaiming before the bill comes due.
+A **freshly claimed** chunk has no protection until the team's next successful settlement, whatever its region says. This prevents claiming, relying on protection you haven't paid for, and unclaiming before the bill is due.
 
-`/lc_ftb_hook upkeep_details` and `/lc_ftb_hook upkeep_priority` (see [Commands](Commands)) show the time until the next charge, the latest cost breakdown, and the current per-region dismantle order. "Next payment due" is also shown directly in chat after a settlement, in the Region Settings screen, and in the Region List screen's tooltips.
+`upkeepPeriodMinutes`, `protectionUpkeepMode` and `forceLoadUpkeepMode` control when upkeep is charged, e.g. only while a team member is online. `/lc_ftb_hook upkeep_details` and `/lc_ftb_hook upkeep_priority` show the next due time, the last bill and the current dismantle order.
+
+## Force-loading
+
+Force-loading a chunk is free, but each force-loaded chunk adds `forceLoadUpkeepPrice` to every upkeep period. A force-load (or removal) is **queued** and takes effect at the next upkeep period; the region tooltips show the chunk count including queued ones, the price per chunk and the total. With OPAC, Xaero's map shows a queued force-load as accepted.
 
 ## Chunk Marketplace
 
-A chunk always legally stays part of its team's territory — upkeep billing, region membership, and dismantle order are never affected by anything below. What the marketplace controls is **who can loosen a specific chunk's protection**, and **who profits from selling it**.
+A chunk always stays part of its team's territory: upkeep, region membership and dismantle order are never affected by the marketplace. What it controls is **who can loosen one chunk's protection** and **who profits from selling it**.
 
 ### Selling state-owned land ("Sell as Country")
 
-Officers/the team owner can list any state-owned chunk for sale at a chosen price. Any eligible player can buy it (individually or, for officers/the owner, "Buy as Country" to purchase on behalf of the team). Who's eligible to buy is controlled per-region (`buyerAccess`: Anyone / Allies Only / Team Only), settable from the Region Settings screen.
+Officers and the owner can list any state-owned chunk at a chosen price. Eligible players can buy it, and officers/the owner can "Buy as Country" on behalf of the team. Who may buy is set per region (`buyerAccess`: Anyone / Allies Only / Team Only) in the region settings.
 
 ### Private ownership
 
-Once a player buys a chunk, it becomes **privately owned** by them — the chunk stays part of the team's territory (billing/dismantle unaffected), but the private owner can:
+A bought chunk becomes **privately owned**. It stays part of the team's territory, but its owner can:
 
-- **Loosen** (never tighten below) that one chunk's protection relative to its region's own baseline.
-- Add a **custom label** shown in the chunk's info panel, in the region's own color (e.g. "Region: Village - Shop").
-- Set a **whitelist or blacklist** of specific players, independent of the team's own privacy settings — this is consulted whenever the chunk (or its owning region) would otherwise be protected, even if the chunk's own setting happens to be looser than the region.
-- **Resell** the chunk at a price of their choosing, or let officers/the owner **expropriate** it back to the team (with configurable compensation paid to the private owner).
+- **Loosen** (never tighten) that chunk's protection relative to its region.
+- Give it a **custom label**, shown in the info panel in the region's color (e.g. "Village - Shop").
+- Keep a **whitelist or blacklist** of players. It applies wherever the chunk or its region would otherwise protect.
+- **Resell** it. Officers/the owner can also **expropriate** it back to the team, with configurable compensation for the owner.
 
-Officers and the team owner always bypass a privately-owned chunk's protection within their own team's land — even if they're on that chunk's blacklist.
-
-A region can disable private reselling entirely (`allowPrivateSelling`) without affecting existing "Sell as Country" listings.
+The team's officers and owner always keep access to privately owned chunks in their own land, even if blacklisted. A region can disable private reselling (`allowPrivateSelling`) without affecting "Sell as Country" listings.
 
 ### Sell cooldown
 
-A chunk that was just **claimed** (newly added to the team's territory, not previously claimed by anyone) can't be listed for sale until the team's next successful upkeep settlement — this stops instantly flipping newly-claimed land. This does **not** apply to a chunk that was just **privately bought** — a private buyer can resell immediately.
+A freshly **claimed** chunk can't be listed until the team's next successful settlement, which stops instant flipping. A freshly **bought** chunk can be resold immediately.
 
-### Currency restrictions
+### Currency restrictions (Lightman's Currency)
 
-A chunk sale price can't be set using Emerald-based currency — neither Lightman's Currency's "Coins" chain Emerald Coin, nor its separate "Emeralds" chain (priced directly in real vanilla Emerald/Emerald Block). Every price-setting screen enforces this the same way.
-
-### Offline owners
-
-A chunk's private owner shows their real name and skin in every info panel, even if they're offline or have never been seen this session — resolved server-side from the server's own player cache, the same mechanism vanilla player heads use.
+Sale prices can't be set in Emerald-based currency, neither the Emerald Coin of the "Coins" chain nor the separate "Emeralds" chain.
 
 ## Wars
 
-Teams with claimed chunks can declare war on each other from the **War screen** (FTB Teams team settings). War raises the target's upkeep:
+Teams with claims can declare war on each other from the **Wars** screen (N menu or FTB team screen). War raises the target's upkeep:
 
-- **Incoming wars** scale upkeep exponentially: for base upkeep `b` and `k` incoming wars, the surcharge is `b x sum(l^n)` for `n = 0..k-1`, where `l` is `warCostMultiplier` (default `1.2`).
-- **Outgoing wars** cost a flat `x times target's base upkeep` per war, where `x` is `warOutgoingCostMultiplier` (default `2.0`), regardless of how many wars you already have declared.
+- **Incoming wars** scale exponentially: for base upkeep `b` and `k` incoming wars, the surcharge is `b x sum(l^n)` for `n = 0..k-1`, where `l` is `warCostMultiplier` (default `1.2`).
+- **Outgoing wars** cost a flat `x times the target's base upkeep` per war, where `x` is `warOutgoingCostMultiplier` (default `2.0`).
 
-Declarations and endings are queued to the next upkeep period. If a team can't afford full upkeep, its outgoing wars are frozen until the balance is restored. The whole system can be disabled server-wide (`warEnabled`).
+Declarations and endings are queued to the next upkeep period. A team that can't afford its full upkeep has its outgoing wars frozen until it can. `warEnabled = false` turns the whole system off.
+
+## The Claims menu (N)
+
+Press **N** (rebindable under Controls → LC FTB Hook) for the mod's own menu. It works with both claim mods and needs no other mod's screens:
+
+- **Regions** (officers/owner) and **Wars** (when enabled).
+- **This chunk:** owner, region, protection state, and the actions you're allowed to take here: assign to a region, create a region from a selection, manage the region, sell as country, buy, private chunk settings.
+
+Esc or the back arrow returns to the previous screen, or to the FTB or Xaero map if you came from there.
 
 ## Xaero's World Map integration
 
-*(Optional — see [Installation](Installation).)*
+*(Optional, see [Installation](Installation#optional). Works with FTB Chunks and OPAC claims.)*
 
-- An **always-visible money panel** on the World Map: current claim price, personal balance, private (team) balance, country balance (officers/owner), and force-load upkeep.
-- A **hover panel** on any claimed chunk: owner (with skin head for private owners), region name + custom label, sale price if listed, and every protection property's current state.
-- A **right-click menu** (alongside Xaero's own claim/unclaim/force-load options): Sell / Sell as Country / Buy / Buy as Country / Assign to Region.
-- FTB Chunks' and Xaero's World Map both draw a border between regions of the same team (see [Regions](Features#regions)).
+- A **money panel** on the World Map: claim price, personal balance, team balance, country balance (officers/owner) and force-load upkeep.
+- A **hover panel** on any claimed chunk: owner (with skin head for private owners), region name and label, sale price if listed, and the current protection state. The panel width adapts to its content.
+- A **right-click menu** next to Xaero's own claim options: Sell, Sell as Country, Buy, Buy as Country, Assign to Region.
+- Hatching for chunks that are for sale, privately owned or force-loaded.
 
-Every touchpoint is wrapped to fail gracefully: an incompatible Xaero update logs a warning once and disables just that piece of the integration instead of crashing the game, and players without Xaero's World Map installed at all are entirely unaffected.
+Every part fails gracefully: an incompatible Xaero update logs a warning once and disables only that piece, and players without Xaero's World Map are unaffected.
+
+## Data safety
+
+- At every server start the mod copies its own world data to `world/data/lc_ftb_hook_backups/` (the newest 10 copies are kept).
+- When loading, it checks its own data and repairs inconsistencies it can repair unambiguously, logging each repair. An unreadable entry is kept untouched instead of being dropped.
+- It never deletes a Lightman's Currency team that still holds money. If many teams seem to vanish at once (the claim mod didn't load its data), it deletes nothing and logs an error.
+- Every hook into another mod is guarded: an error inside this mod is logged and falls back to a safe default instead of breaking the other mod. A claim or protection check that fails refuses the action ("could not be checked right now - nothing was changed").

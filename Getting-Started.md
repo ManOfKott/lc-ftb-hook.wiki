@@ -1,36 +1,55 @@
 # Getting Started
 
-This walkthrough assumes you already have an FTB Team (solo or party) and the mod installed per [Installation](Installation).
+This walkthrough assumes the mod is installed per [Installation](Installation). It works the same with FTB Chunks and OPAC; where they differ, both are described.
 
-## 1. Claim your first chunk
+## 1. Solo or party
 
-Open the FTB Chunks map and claim a chunk as usual. Doing so charges your (or your team's) Lightman's Currency balance the current claim price — see `claimPrice`/`claimPricingMode` in [Configuration](Configuration) for how that price is calculated and how it scales as you claim more. If you can't afford it, the claim is blocked outright and you're told the price and your current balance.
+You can play solo or in a party (FTB Teams party or OPAC party). A **solo player** pays everything from their own bank account. A **party** gets its own **team account** in the active currency mod as soon as it is founded, and its claims, upkeep and refunds go through that account.
 
-A freshly claimed chunk starts **completely unprotected** (public everything) until your team's next successful upkeep settlement — see [Protection Upkeep](Features#protection-upkeep). This also means it can't be listed on the marketplace yet; see [Chunk Marketplace](Features#chunk-marketplace).
+Only a party's **officers and owner** may claim or unclaim for it. Plain members can't, not even within the free chunks.
 
-## 2. Set up protection
+## 2. Fund your account
 
-Open your team screen (FTB Teams) and use the new **Regions** button next to the war button. Every team starts with one auto-created "Default" region containing all of your claims. From the Region Settings screen you can toggle:
+| Currency mod | Personal account | Party account |
+|---|---|---|
+| Lightman's Currency | Your normal bank account (ATM) | The party's Lightman's Currency team account. Select it in the ATM; officers and owner are its admins. |
+| Create: Numismatics | Your normal account (Bank Terminal) | `/lc_ftb_hook team_bank deposit <amount>` moves money from your account to the party's. Officers and owner can also bind a bank card to it with `/lc_ftb_hook team_bank card` and open it at a Bank Terminal. |
 
-- Mob griefing, explosion damage, PvP
-- Block interact, block edit, and entity interact — each with four access tiers: **Public**, **Allies**, **Team**, or **Private**
+`/lc_ftb_hook team_bank balance` shows the party's balance with either currency mod. Amounts are in the currency's smallest coin: a Lightman's copper coin or a Numismatics spur.
 
-Each non-default toggle adds to your recurring upkeep bill (`upkeepPeriodMinutes`, default hourly) — the screen shows the exact price live as you toggle. If a change would make your next upkeep unaffordable, it's queued ("pending") instead of applying immediately, and takes effect at your next successful settlement.
+## 3. Claim your first chunk
 
-## 3. Create more Regions
+Claim as you normally would with your claim mod:
 
-If you want part of your territory protected differently than the rest — say, an open border strip left fully public while your base stays locked down — open the **Region List** screen (same button as above) and create a new named region. Assign chunks to it from the FTB Chunks map or Xaero's World Map right-click menu ("Assign to Region"). Each region bills and dismantles independently; see [Regions](Features#regions) for the full model.
+- **FTB Chunks:** the FTB Chunks map (or the right-click menu on Xaero's World Map).
+- **OPAC:** OPAC's menu (default key `'`), or select an area on Xaero's World Map and choose Claim.
 
-## 4. Try the marketplace
+Each claim charges the current claim price; see `claimPricingMode` in [Configuration](Configuration) for how it rises as you claim more. If you can't afford it, the claim is refused and you're told the price and your balance. Nothing is ever charged for a claim that doesn't happen. Area claims are checked as a whole: either every chunk is paid for, or none is claimed.
 
-From the FTB Chunks map (Shift+right-click a claimed chunk) or Xaero's World Map right-click menu, officers/the owner can **Sell as Country** to list a state-owned chunk for sale, and any player can **Buy** a listed chunk. See [Chunk Marketplace](Features#chunk-marketplace) for private ownership, whitelist/blacklist, and expropriation.
+A freshly claimed chunk is **unprotected** until your team's next upkeep settlement; see [Protection upkeep](Features#protection-upkeep).
 
-## 5. (Optional) Declare war
+## 4. Set up protection
 
-If another team is encroaching or you want to raise their costs, open the **War** screen from your team settings to declare war — see [Wars](Features#wars).
+Press **N** to open the **Claims** menu (rebindable under Controls → LC FTB Hook). With FTB Chunks the same screens also open from the **Regions** button on the FTB Teams team screen.
+
+Every team starts with one **Default** region that contains all its claims. Open it in the region list to see every protection of your claim mod. Each protection you switch on adds to your recurring upkeep, and the screen shows the price as you go. A change you can't currently afford is queued ("pending") and applies at the next settlement you can pay.
+
+Protections that control *who* may do something have four levels: **Public**, **Allies**, **Team** and **Private**. See [Region protection settings](Features#region-protection-settings).
+
+## 5. Create more Regions
+
+Want part of your land protected differently, say an open border strip while your base stays locked? Create a new region in the region list, then assign chunks to it: from the N menu ("This chunk"), the FTB Chunks map (Shift+right-click), or Xaero's World Map right-click menu ("Assign to Region", or "New Region from Selection…"). Each region is billed and dismantled on its own; see [Regions](Features#regions).
+
+## 6. Try the marketplace
+
+Officers and the owner can **Sell as Country** to list a chunk, and other players can **Buy** it. See [Chunk Marketplace](Features#chunk-marketplace) for private ownership, whitelists/blacklists and expropriation.
+
+## 7. (Optional) Declare war
+
+From the **Wars** button in the N menu (or the FTB team screen) you can declare war on another team to raise their costs; see [Wars](Features#wars).
 
 ## Next steps
 
-- Read [Features](Features) for the full detail on every system.
-- Read [Configuration](Configuration) to tune prices, upkeep timing, and dismantle order to your server's economy.
-- `/lc_ftb_hook upkeep_details` and `/lc_ftb_hook upkeep_priority` (see [Commands](Commands)) are your two best in-game diagnostics when something about pricing or dismantle order looks unexpected.
+- [Features](Features) explains every system in detail.
+- [Configuration](Configuration) lets you tune prices, upkeep timing and dismantle order.
+- `/lc_ftb_hook upkeep_details` and `/lc_ftb_hook upkeep_priority` ([Commands](Commands)) are the best in-game diagnostics when a price or the dismantle order looks unexpected.
